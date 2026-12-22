@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { REQUEST_URL } from './config.js';
+import { REQUEST_URL, REQUEST_ISSUE_REPO, REQUEST_ISSUE_LABEL } from './config.js';
 import { createWorld } from './world.js';
 import { createPlayer } from './player.js';
 import { createFeatureLoader } from './features.js';
@@ -10,6 +10,16 @@ const featureList = document.querySelector('#feature-list');
 const requestForm = document.querySelector('#request-form');
 const requestInput = document.querySelector('#request-input');
 const sendButton = document.querySelector('#send-button');
+const BUILD_TIMEOUT_MS = 10 * 60 * 1000;
+let pendingTimer = null;
+
+function finishPending(message) {
+  clearTimeout(pendingTimer);
+  pendingTimer = null;
+  sendButton.disabled = false;
+  requestInput.disabled = false;
+  status.textContent = message;
+}
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -35,6 +45,7 @@ const features = createFeatureLoader({
     const item = document.createElement('li');
     item.textContent = title;
     featureList.append(item);
+    if (pendingTimer) finishPending('Added: ' + title + '!');
   },
   onError(message) { status.textContent = message; },
 });
@@ -49,7 +60,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-if (!REQUEST_URL) status.textContent = 'Request system not connected yet';
+if (!REQUEST_URL && !REQUEST_ISSUE_REPO) status.textContent = 'Request system not connected yet';
 
 function playerId() {
   const key = 'hack-night-player-id';
@@ -63,13 +74,28 @@ function playerId() {
 
 requestForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  const request = requestInput.value.trim();
+  if (!request || pendingTimer) return;
+  if (!REQUEST_URL && REQUEST_ISSUE_REPO) {
+    const params = new URLSearchParams({
+      title: request,
+      labels: REQUEST_ISSUE_LABEL,
+      body: 'Player request from the Hack Night sandbox (player ' + playerId() + ').',
+    });
+    window.open('https://github.com/' + REQUEST_ISSUE_REPO + '/issues/new?' + params, '_blank', 'noopener');
+    requestInput.value = '';
+    sendButton.disabled = true;
+    requestInput.disabled = true;
+    status.textContent = 'Submit the GitHub issue, then agents build "' + request + '"… usually 3–6 minutes';
+    pendingTimer = setTimeout(() => finishPending('No new feature yet. It may have been rejected or failed.'), BUILD_TIMEOUT_MS);
+    return;
+  }
   if (!REQUEST_URL) {
     status.textContent = 'Request system not connected yet';
     return;
   }
-  const request = requestInput.value.trim();
-  if (!request) return;
   sendButton.disabled = true;
+  requestInput.disabled = true;
   status.textContent = 'Sending request…';
   try {
     const response = await fetch(REQUEST_URL, {
@@ -79,11 +105,10 @@ requestForm.addEventListener('submit', async (event) => {
     });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     requestInput.value = '';
-    status.textContent = 'Request sent';
+    status.textContent = 'Agents are building "' + request + '"… usually 2–5 minutes';
+    pendingTimer = setTimeout(() => finishPending('No new feature yet. It may have been rejected or failed.'), BUILD_TIMEOUT_MS);
   } catch (error) {
-    status.textContent = 'Request failed: ' + error.message;
-  } finally {
-    sendButton.disabled = false;
+    finishPending('Request failed: ' + error.message);
   }
 });
 
