@@ -4,5 +4,11 @@
     "file": "features/example-tree.js",
     "title": "Tree",
     "requestedBy": "system"
+  },
+  {
+    "id": "fountain",
+    "file": "features/fountain.js",
+    "title": "Fountain",
+    "requestedBy": "player"
   }
 ]
