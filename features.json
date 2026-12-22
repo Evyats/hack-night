@@ -16,5 +16,11 @@
     "file": "features/stone-fountain.js",
     "title": "Stone Fountain",
     "requestedBy": "islo-e2e-test"
+  },
+  {
+    "id": "ball",
+    "file": "features/ball.js",
+    "title": "Simple Ball",
+    "requestedBy": "Evyats"
   }
 ]
