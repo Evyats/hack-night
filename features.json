@@ -10,5 +10,11 @@
     "file": "features/fountain.js",
     "title": "Fountain",
     "requestedBy": "player"
+  },
+  {
+    "id": "stone-fountain",
+    "file": "features/stone-fountain.js",
+    "title": "Stone Fountain",
+    "requestedBy": "islo-e2e-test"
   }
 ]
